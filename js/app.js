@@ -1,9 +1,10 @@
-import { subscribe } from './state.js';
+import { subscribe, getState } from './state.js';
 import { renderNavBar } from './components/navBar.js';
 import { renderToday } from './views/today.js';
 import { renderSchedule } from './views/schedule.js';
 import { renderExercises } from './views/exercises.js';
 import { renderHistory } from './views/history.js';
+import { scheduleAutoPush } from './sync.js';
 
 const ROUTES = {
   today: renderToday,
@@ -44,6 +45,7 @@ function registerServiceWorker() {
 window.addEventListener('hashchange', render);
 window.addEventListener('DOMContentLoaded', () => {
   subscribe(render);
+  subscribe(() => scheduleAutoPush(getState));
   render();
   registerServiceWorker();
 });

@@ -129,6 +129,21 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.set-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.set-list li {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .log-form {
   display: flex;
   gap: 8px;
@@ -276,6 +291,44 @@ button {
 
 .history-date {
   color: var(--text-secondary);
+}
+
+.sync-hint {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin: 0 0 12px;
+}
+
+.sync-code {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: #fff;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  padding: 10px;
+  text-align: center;
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.sync-status {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  min-height: 1em;
+}
+
+.sync-status.sync-error {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .navbar {

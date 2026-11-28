@@ -1,5 +1,16 @@
-import { getState, mutate } from '../state.js';
+import { getState, mutate, replaceState } from '../state.js';
 import { makeId, getExercisesForGroup } from '../models.js';
+import {
+  getSyncCode,
+  setSyncCode,
+  clearSyncCode,
+  generateSyncCode,
+  getLastSyncedAt,
+  pushToCloud,
+  pullFromCloud,
+  syncNow,
+  isSupabaseConfigured,
+} from '../sync.js';
 
 export function renderExercises(container) {
   const state = getState();
@@ -13,9 +24,116 @@ export function renderExercises(container) {
         <button type="submit">Add group</button>
       </form>
       ${groups.map((g) => renderGroupBlock(state, g)).join('')}
+      ${renderSyncSection()}
     </section>`;
 
   bindEvents(container);
+  bindSyncEvents(container);
+}
+
+function renderSyncSection() {
+  if (!isSupabaseConfigured()) {
+    return `
+      <div class="group-block sync-block">
+        <h3>Sync Across Devices</h3>
+        <p class="empty-state">Sync isn't set up for this app yet.</p>
+      </div>`;
+  }
+
+  const code = getSyncCode();
+  const lastSynced = getLastSyncedAt();
+
+  if (!code) {
+    return `
+      <div class="group-block sync-block">
+        <h3>Sync Across Devices</h3>
+        <p class="sync-hint">Carry your history to a new phone with a sync code — no account needed. Anyone who has the code can read or overwrite that data, so treat it like a password.</p>
+        <button type="button" id="sync-create" class="btn-accent">Start syncing on this device</button>
+        <form id="sync-connect-form" class="inline-form">
+          <input type="text" name="code" placeholder="Already have a code? Enter it" required />
+          <button type="submit">Connect</button>
+        </form>
+        <p id="sync-status" class="sync-status"></p>
+      </div>`;
+  }
+
+  return `
+    <div class="group-block sync-block">
+      <h3>Sync Across Devices</h3>
+      <p class="sync-hint">Your sync code — enter this on your other device to pull this history down:</p>
+      <p class="sync-code">${code}</p>
+      <p class="last-session">${lastSynced ? `Last synced: ${lastSynced.toLocaleString()}` : 'Not synced yet'}</p>
+      <div class="sync-actions">
+        <button type="button" id="sync-now" class="btn-accent">Sync now</button>
+        <button type="button" id="sync-forget" class="btn-text">Forget this code</button>
+      </div>
+      <p id="sync-status" class="sync-status"></p>
+    </div>`;
+}
+
+function bindSyncEvents(container) {
+  const setStatus = (msg, isError = false) => {
+    const el = container.querySelector('#sync-status');
+    if (!el) return;
+    el.textContent = isError ? `⚠ ${msg}` : msg;
+    el.classList.toggle('sync-error', isError);
+  };
+
+  const createBtn = container.querySelector('#sync-create');
+  createBtn?.addEventListener('click', async () => {
+    const code = generateSyncCode();
+    setStatus('Setting up…');
+    try {
+      await pushToCloud(code, getState());
+      setSyncCode(code);
+      renderExercises(container);
+    } catch (err) {
+      console.error('Sync setup failed', err);
+      setStatus('Could not reach the sync server. Check your connection and try again.', true);
+    }
+  });
+
+  const connectForm = container.querySelector('#sync-connect-form');
+  connectForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = connectForm.code.value.trim();
+    if (!code) return;
+    setStatus('Connecting…');
+    try {
+      const remoteData = await pullFromCloud(code);
+      if (!remoteData) {
+        setStatus('No data found for that code. Double-check it, or use "Start syncing" instead.', true);
+        return;
+      }
+      setSyncCode(code);
+      replaceState(remoteData);
+    } catch (err) {
+      console.error('Sync connect failed', err);
+      setStatus('Could not reach the sync server. Check your connection and try again.', true);
+    }
+  });
+
+  const syncNowBtn = container.querySelector('#sync-now');
+  syncNowBtn?.addEventListener('click', async () => {
+    setStatus('Syncing…');
+    try {
+      const result = await syncNow(getSyncCode(), getState());
+      if (result.action === 'pulled') {
+        replaceState(result.data);
+      } else {
+        renderExercises(container);
+      }
+    } catch (err) {
+      console.error('Manual sync failed', err);
+      setStatus('Sync failed. Check your connection and try again.', true);
+    }
+  });
+
+  const forgetBtn = container.querySelector('#sync-forget');
+  forgetBtn?.addEventListener('click', () => {
+    clearSyncCode();
+    renderExercises(container);
+  });
 }
 
 function renderGroupBlock(state, group) {
