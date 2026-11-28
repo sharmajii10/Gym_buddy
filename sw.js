@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymbuddy-shell-v2';
+const CACHE_NAME = 'gymbuddy-shell-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );
+  self.skipWaiting(); // activate a new version immediately instead of waiting for all tabs to close
 });
 
 self.addEventListener('activate', (event) => {
@@ -47,7 +48,11 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
+      // no-store: always hit the network for the background refresh, bypassing the
+      // browser's own HTTP cache — otherwise an updated file can get stuck appearing
+      // stale even after this cache is refreshed, because the underlying fetch()
+      // itself was served from HTTP cache instead of actually revalidating.
+      const networkFetch = fetch(event.request, { cache: 'no-store' })
         .then((response) => {
           if (response && response.ok) {
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
