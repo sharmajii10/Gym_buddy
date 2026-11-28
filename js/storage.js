@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'gymBuddy:data';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2; // bumped: v1 seeded a placeholder exercise list, replaced in v2
 
 function defaultData() {
   const workoutGroups = [
@@ -72,6 +72,16 @@ function defaultData() {
   return { schemaVersion: SCHEMA_VERSION, workoutGroups, exercises, schedule, logEntries: [] };
 }
 
+function migrate(oldData) {
+  const fresh = defaultData();
+  const migrated = {
+    ...fresh,
+    logEntries: oldData.logEntries || [],
+  };
+  saveData(migrated);
+  return migrated;
+}
+
 export function loadData() {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) {
@@ -82,6 +92,9 @@ export function loadData() {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed.schemaVersion) throw new Error('missing schemaVersion');
+    if (parsed.schemaVersion < SCHEMA_VERSION) {
+      return migrate(parsed);
+    }
     return parsed;
   } catch (err) {
     console.error('Stored data was unreadable, resetting to defaults.', err);
