@@ -39,7 +39,7 @@ export function renderHistory(container, exerciseId) {
                 )
                 .join('')}
             </ul>
-            <button type="button" id="clear-exercise-history" class="btn-text">Clear history for this exercise</button>`
+            <button type="button" id="clear-exercise-history" class="btn-danger">Clear history for this exercise</button>`
       }
     </section>`;
 

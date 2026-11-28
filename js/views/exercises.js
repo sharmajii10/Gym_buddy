@@ -43,7 +43,7 @@ function renderDangerZone(state) {
           ? 'No logged workouts yet.'
           : `Permanently delete all ${totalLogs} logged workout session(s) across every exercise. Groups, exercises, and your schedule stay as they are.`
       }</p>
-      <button type="button" id="clear-all-history" class="btn-text" ${totalLogs === 0 ? 'disabled' : ''}>Clear all workout history</button>
+      <button type="button" id="clear-all-history" class="btn-danger" ${totalLogs === 0 ? 'disabled' : ''}>Clear all workout history</button>
     </div>`;
 }
 
@@ -176,7 +176,7 @@ function renderGroupBlock(state, group) {
     <div class="group-block">
       <div class="group-head">
         <h3>${group.name}</h3>
-        <button type="button" class="btn-text delete-group" data-group-id="${group.id}">Delete group</button>
+        <button type="button" class="btn-danger delete-group" data-group-id="${group.id}">Delete group</button>
       </div>
       <ul class="exercise-list">
         ${exercises
@@ -184,7 +184,7 @@ function renderGroupBlock(state, group) {
             (ex) => `
           <li>
             <a href="#/history/${ex.id}">${ex.name}</a>
-            <button type="button" class="btn-text delete-exercise" data-exercise-id="${ex.id}">Remove</button>
+            <button type="button" class="btn-danger delete-exercise" data-exercise-id="${ex.id}">Remove</button>
           </li>`
           )
           .join('') || '<li class="empty-state">No exercises yet.</li>'}

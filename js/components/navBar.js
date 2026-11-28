@@ -5,8 +5,11 @@ const ITEMS = [
 ];
 
 export function renderNavBar(activeRoute) {
-  return ITEMS.map(
-    (item) => `
-    <a href="#/${item.route}" class="nav-item${item.route === activeRoute ? ' active' : ''}">${item.label}</a>`
-  ).join('');
+  return ITEMS.map((item) => {
+    const isActive = item.route === activeRoute;
+    return `
+    <a href="#/${item.route}" class="nav-item${isActive ? ' active' : ''}"${
+      isActive ? ' aria-current="page"' : ''
+    }>${item.label}</a>`;
+  }).join('');
 }
