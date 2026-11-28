@@ -14,6 +14,13 @@ export function subscribe(fn) {
 
 export function mutate(updateFn) {
   updateFn(data);
+  data.updatedAt = Date.now();
+  saveData(data);
+  listeners.forEach((listen) => listen());
+}
+
+export function replaceState(newData) {
+  data = newData;
   saveData(data);
   listeners.forEach((listen) => listen());
 }

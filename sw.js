@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymbuddy-shell-v1';
+const CACHE_NAME = 'gymbuddy-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const SHELL_ASSETS = [
   './js/state.js',
   './js/storage.js',
   './js/models.js',
+  './js/sync.js',
+  './js/supabaseConfig.js',
   './js/views/today.js',
   './js/views/schedule.js',
   './js/views/exercises.js',
@@ -35,6 +37,14 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  // Only cache-manage our own static shell. Cross-origin calls (e.g. the Supabase
+  // sync API) go straight to the network — the Cache API can't store POST
+  // responses anyway, and live sync data shouldn't be cached.
+  if (url.origin !== self.location.origin || event.request.method !== 'GET') {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
