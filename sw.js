@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymbuddy-shell-v3';
+const CACHE_NAME = 'gymbuddy-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -46,21 +46,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first: always try to get the freshest copy while online, and only fall
+  // back to the cached copy if the network request actually fails (i.e. offline).
+  // This avoids ever serving a stale file just because a cached copy happened to
+  // exist already — the bug that previously left an old Supabase key in place.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      // no-store: always hit the network for the background refresh, bypassing the
-      // browser's own HTTP cache — otherwise an updated file can get stuck appearing
-      // stale even after this cache is refreshed, because the underlying fetch()
-      // itself was served from HTTP cache instead of actually revalidating.
-      const networkFetch = fetch(event.request, { cache: 'no-store' })
-        .then((response) => {
-          if (response && response.ok) {
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    (async () => {
+      let response;
+      try {
+        response = await fetch(event.request, { cache: 'no-store' });
+      } catch (err) {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        throw err;
+      }
+
+      if (response && response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        // Never let a caching hiccup break the actual response the page gets.
+        cache.put(event.request, response.clone()).catch(() => {});
+      }
+      return response;
+    })()
   );
 });
