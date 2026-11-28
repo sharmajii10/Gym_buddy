@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymbuddy-shell-v4';
+const CACHE_NAME = 'spotter-shell-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const SHELL_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './icons/favicon.svg',
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,4 +1,4 @@
-import { getState } from '../state.js';
+import { getState, mutate } from '../state.js';
 import { getHistoryForExercise, isTimedExercise } from '../models.js';
 
 export function renderHistory(container, exerciseId) {
@@ -38,7 +38,19 @@ export function renderHistory(container, exerciseId) {
                 </li>`
                 )
                 .join('')}
-            </ul>`
+            </ul>
+            <button type="button" id="clear-exercise-history" class="btn-danger">Clear history for this exercise</button>`
       }
     </section>`;
+
+  const clearBtn = container.querySelector('#clear-exercise-history');
+  clearBtn?.addEventListener('click', () => {
+    const confirmed = window.confirm(
+      `Delete all ${entries.length} logged session(s) for "${exercise.name}"? This can't be undone.`
+    );
+    if (!confirmed) return;
+    mutate((data) => {
+      data.logEntries = data.logEntries.filter((e) => e.exerciseId !== exerciseId);
+    });
+  });
 }

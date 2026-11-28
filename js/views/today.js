@@ -10,6 +10,9 @@ import {
 } from '../models.js';
 import { fireConfetti } from '../components/confetti.js';
 
+const CHECK_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
 function todayDateStr() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -25,7 +28,8 @@ export function renderToday(container) {
     container.innerHTML = `
       <section class="page">
         <h2>${dayName}</h2>
-        <p class="empty-state">Rest day — nothing scheduled. Add workouts for today in Schedule.</p>
+        <p class="empty-state">Rest day. Add a workout for today.</p>
+        <a href="#/schedule" class="btn-secondary">Plan today</a>
       </section>`;
     return;
   }
@@ -61,22 +65,20 @@ function renderExerciseCard(state, exercise, dateStr) {
   const nextSetNumber = todaysEntries.length + 1;
 
   const previousText = previous
-    ? `Previous: ${formatSets(previous.sets, timed)} &middot; ${previous.date}`
+    ? `Last time: ${formatSets(previous.sets, timed)} &middot; ${previous.date}`
     : 'No previous session yet';
 
   const todaysSetsHtml = todaysEntries.length
-    ? `<ul class="set-list">
-        ${todaysEntries
-          .map((entry, idx) => `<li>Set ${idx + 1}: ${formatSets(entry.sets, timed)}</li>`)
-          .join('')}
-      </ul>`
+    ? `<div class="set-list">
+        ${todaysEntries.map((entry, idx) => renderSetRow(entry, idx, timed)).join('')}
+      </div>`
     : '';
 
   const formFields = timed
     ? `<input type="number" name="seconds" placeholder="Seconds" required min="0" />`
     : `
       <input type="number" name="reps" placeholder="Reps" required min="0" />
-      <input type="number" name="weight" placeholder="Weight (kg)" required min="0" step="0.5" />`;
+      <input type="number" name="weight" placeholder="kg" required min="0" step="0.5" />`;
 
   return `
     <div class="exercise-card">
@@ -89,6 +91,21 @@ function renderExerciseCard(state, exercise, dateStr) {
         ${formFields}
         <button type="submit" class="btn-accent">Log set ${nextSetNumber}</button>
       </form>
+    </div>`;
+}
+
+function renderSetRow(entry, idx, timed) {
+  const boxes = timed
+    ? `<div class="set-box" style="grid-column: span 2;"><small>seconds</small><b>${entry.sets[0].seconds}</b></div>`
+    : `
+      <div class="set-box"><small>kg</small><b>${entry.sets[0].weight}</b></div>
+      <div class="set-box"><small>reps</small><b>${entry.sets[0].reps}</b></div>`;
+
+  return `
+    <div class="set-row">
+      <span class="sn">${idx + 1}</span>
+      ${boxes}
+      <div class="set-done" role="img" aria-label="Done">${CHECK_SVG}</div>
     </div>`;
 }
 
@@ -119,6 +136,9 @@ function handleLogSubmit(form) {
   });
 
   if (isPr) {
-    fireConfetti('New PR!');
+    const message = timed
+      ? `New best: ${newSets[0].seconds}s`
+      : `New best: ${newSets[0].weight}kg × ${newSets[0].reps}`;
+    fireConfetti(message);
   }
 }

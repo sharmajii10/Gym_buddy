@@ -1,6 +1,6 @@
 {
-  "name": "Gym Buddy",
-  "short_name": "GymBuddy",
+  "name": "Spotter",
+  "short_name": "Spotter",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
