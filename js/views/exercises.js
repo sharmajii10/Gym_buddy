@@ -25,10 +25,43 @@ export function renderExercises(container) {
       </form>
       ${groups.map((g) => renderGroupBlock(state, g)).join('')}
       ${renderSyncSection()}
+      ${renderDangerZone(state)}
     </section>`;
 
   bindEvents(container);
   bindSyncEvents(container);
+  bindDangerZoneEvents(container);
+}
+
+function renderDangerZone(state) {
+  const totalLogs = state.logEntries.length;
+  return `
+    <div class="group-block sync-block">
+      <h3>Reset</h3>
+      <p class="sync-hint">${
+        totalLogs === 0
+          ? 'No logged workouts yet.'
+          : `Permanently delete all ${totalLogs} logged workout session(s) across every exercise. Groups, exercises, and your schedule stay as they are.`
+      }</p>
+      <button type="button" id="clear-all-history" class="btn-text" ${totalLogs === 0 ? 'disabled' : ''}>Clear all workout history</button>
+    </div>`;
+}
+
+function bindDangerZoneEvents(container) {
+  const btn = container.querySelector('#clear-all-history');
+  btn?.addEventListener('click', () => {
+    const state = getState();
+    const syncWarning = getSyncCode()
+      ? ' This device is synced, so the next sync will also erase it on your other device(s).'
+      : '';
+    const confirmed = window.confirm(
+      `Delete all ${state.logEntries.length} logged workout session(s)? This can't be undone.${syncWarning}`
+    );
+    if (!confirmed) return;
+    mutate((data) => {
+      data.logEntries = [];
+    });
+  });
 }
 
 function renderSyncSection() {

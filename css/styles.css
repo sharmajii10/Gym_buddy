@@ -180,6 +180,12 @@ button {
   padding: 0;
 }
 
+.btn-text:disabled {
+  cursor: default;
+  text-decoration: none;
+  opacity: 0.6;
+}
+
 .day-row {
   border: 1px solid var(--border);
   border-radius: var(--radius);
