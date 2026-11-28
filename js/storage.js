@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'gymBuddy:data';
-const SCHEMA_VERSION = 2; // bumped: v1 seeded a placeholder exercise list, replaced in v2
+const SCHEMA_VERSION = 3; // v2: real exercise list replaced placeholders. v3: added Cable Fly.
 
 function defaultData() {
   const workoutGroups = [
@@ -31,6 +31,7 @@ function defaultData() {
     { id: 'ex_incline_press', groupId: 'grp_chest', name: 'Incline Press', order: 0 },
     { id: 'ex_flat_press', groupId: 'grp_chest', name: 'Flat Press', order: 1 },
     { id: 'ex_pec_deck_fly', groupId: 'grp_chest', name: 'Pec Deck Fly', order: 2 },
+    { id: 'ex_cable_fly', groupId: 'grp_chest', name: 'Cable Fly', order: 3 },
     // Shoulders
     { id: 'ex_ohp', groupId: 'grp_shoulders', name: 'Overhead Shoulder Press', order: 0 },
     { id: 'ex_lateral_raise_db', groupId: 'grp_shoulders', name: 'Lateral Raise (Dumbbell)', order: 1 },

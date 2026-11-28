@@ -129,6 +129,21 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.set-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.set-list li {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .log-form {
   display: flex;
   gap: 8px;

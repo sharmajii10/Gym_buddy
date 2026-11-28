@@ -2,18 +2,24 @@ import { getState, mutate } from '../state.js';
 import {
   getGroupsForWeekday,
   getExercisesForGroup,
-  getLastSession,
+  getPreviousSession,
+  getTodaysEntries,
   isPersonalRecord,
   isTimedExercise,
   makeId,
 } from '../models.js';
 import { fireConfetti } from '../components/confetti.js';
 
+function todayDateStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export function renderToday(container) {
   const state = getState();
   const weekday = new Date().getDay();
   const dayName = new Date().toLocaleDateString(undefined, { weekday: 'long' });
   const groups = getGroupsForWeekday(state, weekday);
+  const dateStr = todayDateStr();
 
   if (groups.length === 0) {
     container.innerHTML = `
@@ -33,7 +39,7 @@ export function renderToday(container) {
         <div class="day-group">
           <h3 class="group-title">${group.name}</h3>
           ${getExercisesForGroup(state, group.id)
-            .map((ex) => renderExerciseCard(state, ex))
+            .map((ex) => renderExerciseCard(state, ex, dateStr))
             .join('')}
         </div>`
         )
@@ -48,35 +54,40 @@ export function renderToday(container) {
   });
 }
 
-function renderExerciseCard(state, exercise) {
+function renderExerciseCard(state, exercise, dateStr) {
   const timed = isTimedExercise(exercise);
-  const last = getLastSession(state, exercise.id);
-  const lastText = last
-    ? `Last: ${formatSets(last.sets, timed)} &middot; ${last.date}`
+  const previous = getPreviousSession(state, exercise.id, dateStr);
+  const todaysEntries = getTodaysEntries(state, exercise.id, dateStr);
+  const nextSetNumber = todaysEntries.length + 1;
+
+  const previousText = previous
+    ? `Previous: ${formatSets(previous.sets, timed)} &middot; ${previous.date}`
     : 'No previous session yet';
 
+  const todaysSetsHtml = todaysEntries.length
+    ? `<ul class="set-list">
+        ${todaysEntries
+          .map((entry, idx) => `<li>Set ${idx + 1}: ${formatSets(entry.sets, timed)}</li>`)
+          .join('')}
+      </ul>`
+    : '';
+
   const formFields = timed
-    ? (() => {
-        const prefillSeconds = last?.sets[0]?.seconds ?? '';
-        return `<input type="number" name="seconds" placeholder="Seconds" value="${prefillSeconds}" required min="0" />`;
-      })()
-    : (() => {
-        const prefillReps = last?.sets[0]?.reps ?? '';
-        const prefillWeight = last?.sets[0]?.weight ?? '';
-        return `
-        <input type="number" name="reps" placeholder="Reps" value="${prefillReps}" required min="0" />
-        <input type="number" name="weight" placeholder="Weight (kg)" value="${prefillWeight}" required min="0" step="0.5" />`;
-      })();
+    ? `<input type="number" name="seconds" placeholder="Seconds" required min="0" />`
+    : `
+      <input type="number" name="reps" placeholder="Reps" required min="0" />
+      <input type="number" name="weight" placeholder="Weight (kg)" required min="0" step="0.5" />`;
 
   return `
     <div class="exercise-card">
       <div class="exercise-head">
         <a href="#/history/${exercise.id}" class="exercise-name">${exercise.name}</a>
-        <span class="last-session">${lastText}</span>
+        <span class="last-session">${previousText}</span>
       </div>
+      ${todaysSetsHtml}
       <form class="log-form" data-exercise-id="${exercise.id}" data-timed="${timed}">
         ${formFields}
-        <button type="submit" class="btn-accent">Log</button>
+        <button type="submit" class="btn-accent">Log set ${nextSetNumber}</button>
       </form>
     </div>`;
 }
@@ -100,7 +111,7 @@ function handleLogSubmit(form) {
     data.logEntries.push({
       id: makeId('log'),
       exerciseId,
-      date: new Date().toISOString().slice(0, 10),
+      date: todayDateStr(),
       timestamp: Date.now(),
       sets: newSets,
       notes: '',

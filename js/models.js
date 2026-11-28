@@ -15,12 +15,18 @@ export function getExercisesForGroup(state, groupId) {
     .sort((a, b) => a.order - b.order);
 }
 
-export function getLastSession(state, exerciseId, excludeLogId = null) {
+export function getPreviousSession(state, exerciseId, beforeDate) {
   return (
     state.logEntries
-      .filter((e) => e.exerciseId === exerciseId && e.id !== excludeLogId)
+      .filter((e) => e.exerciseId === exerciseId && e.date < beforeDate)
       .sort((a, b) => b.timestamp - a.timestamp)[0] ?? null
   );
+}
+
+export function getTodaysEntries(state, exerciseId, dateStr) {
+  return state.logEntries
+    .filter((e) => e.exerciseId === exerciseId && e.date === dateStr)
+    .sort((a, b) => a.timestamp - b.timestamp);
 }
 
 export function getHistoryForExercise(state, exerciseId) {
