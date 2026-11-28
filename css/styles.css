@@ -29,13 +29,15 @@ button {
 }
 
 .topbar {
-  padding: 16px 16px 8px;
+  background: var(--text-primary);
+  padding: 16px;
 }
 
 .topbar h1 {
   margin: 0;
   font-size: 1.15rem;
   letter-spacing: 0.02em;
+  color: var(--accent);
 }
 
 .page {
@@ -48,8 +50,10 @@ button {
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-secondary);
-  margin: 16px 0 12px;
+  color: var(--text-primary);
+  margin: 16px 0 14px;
+  border-left: 4px solid var(--accent);
+  padding-left: 10px;
 }
 
 .empty-state {
@@ -57,13 +61,37 @@ button {
   padding: 24px 0;
 }
 
-.group-block {
+.day-group {
   margin-bottom: 20px;
 }
 
 .group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 0.95rem;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+}
+
+.group-title::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.group-block {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: var(--gap);
+}
+
+.group-block .group-head h3 {
+  margin: 0;
 }
 
 .group-head {
@@ -73,7 +101,7 @@ button {
 }
 
 .exercise-card {
-  background: #fff;
+  background: var(--surface-tint);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 12px;
@@ -88,8 +116,10 @@ button {
 
 .exercise-name {
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
+  border-bottom: 2px solid var(--accent);
+  align-self: flex-start;
 }
 
 .last-session {
@@ -110,7 +140,7 @@ button {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: #fff;
   color: var(--text-primary);
 }
 
@@ -140,17 +170,23 @@ button {
   border-radius: var(--radius);
   padding: 10px 12px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--surface-tint);
 }
 
 .day-row.is-today {
   border-color: var(--accent);
   border-width: 2px;
+  background: #fff;
 }
 
 .day-row h3 {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.day-row.is-today h3 {
+  color: var(--accent);
 }
 
 .group-checks {
@@ -163,10 +199,17 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--surface-tint);
+  background: #fff;
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 0.82rem;
+}
+
+.chip:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
 }
 
 .inline-form {

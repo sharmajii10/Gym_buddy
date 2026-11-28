@@ -1,5 +1,5 @@
 import { getState } from '../state.js';
-import { getHistoryForExercise } from '../models.js';
+import { getHistoryForExercise, isTimedExercise } from '../models.js';
 
 export function renderHistory(container, exerciseId) {
   const state = getState();
@@ -15,6 +15,7 @@ export function renderHistory(container, exerciseId) {
   }
 
   const entries = getHistoryForExercise(state, exerciseId);
+  const timed = isTimedExercise(exercise);
 
   container.innerHTML = `
     <section class="page">
@@ -29,9 +30,11 @@ export function renderHistory(container, exerciseId) {
                   (entry) => `
                 <li>
                   <span class="history-date">${entry.date}</span>
-                  <span class="history-sets">${entry.sets
-                    .map((s) => `${s.reps}&times;${s.weight}${s.unit}`)
-                    .join(', ')}</span>
+                  <span class="history-sets">${
+                    timed
+                      ? entry.sets.map((s) => `${s.seconds}s`).join(', ')
+                      : entry.sets.map((s) => `${s.reps}&times;${s.weight}${s.unit}`).join(', ')
+                  }</span>
                 </li>`
                 )
                 .join('')}
