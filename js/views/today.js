@@ -1,5 +1,12 @@
 import { getState, mutate } from '../state.js';
-import { getGroupsForWeekday, getExercisesForGroup, getLastSession, isPersonalRecord, makeId } from '../models.js';
+import {
+  getGroupsForWeekday,
+  getExercisesForGroup,
+  getLastSession,
+  isPersonalRecord,
+  isTimedExercise,
+  makeId,
+} from '../models.js';
 import { fireConfetti } from '../components/confetti.js';
 
 export function renderToday(container) {
@@ -23,7 +30,7 @@ export function renderToday(container) {
       ${groups
         .map(
           (group) => `
-        <div class="group-block">
+        <div class="day-group">
           <h3 class="group-title">${group.name}</h3>
           ${getExercisesForGroup(state, group.id)
             .map((ex) => renderExerciseCard(state, ex))
@@ -42,12 +49,24 @@ export function renderToday(container) {
 }
 
 function renderExerciseCard(state, exercise) {
+  const timed = isTimedExercise(exercise);
   const last = getLastSession(state, exercise.id);
   const lastText = last
-    ? `Last: ${formatSets(last.sets)} &middot; ${last.date}`
+    ? `Last: ${formatSets(last.sets, timed)} &middot; ${last.date}`
     : 'No previous session yet';
-  const prefillReps = last?.sets[0]?.reps ?? '';
-  const prefillWeight = last?.sets[0]?.weight ?? '';
+
+  const formFields = timed
+    ? (() => {
+        const prefillSeconds = last?.sets[0]?.seconds ?? '';
+        return `<input type="number" name="seconds" placeholder="Seconds" value="${prefillSeconds}" required min="0" />`;
+      })()
+    : (() => {
+        const prefillReps = last?.sets[0]?.reps ?? '';
+        const prefillWeight = last?.sets[0]?.weight ?? '';
+        return `
+        <input type="number" name="reps" placeholder="Reps" value="${prefillReps}" required min="0" />
+        <input type="number" name="weight" placeholder="Weight (kg)" value="${prefillWeight}" required min="0" step="0.5" />`;
+      })();
 
   return `
     <div class="exercise-card">
@@ -55,23 +74,24 @@ function renderExerciseCard(state, exercise) {
         <a href="#/history/${exercise.id}" class="exercise-name">${exercise.name}</a>
         <span class="last-session">${lastText}</span>
       </div>
-      <form class="log-form" data-exercise-id="${exercise.id}">
-        <input type="number" name="reps" placeholder="Reps" value="${prefillReps}" required min="0" />
-        <input type="number" name="weight" placeholder="Weight (kg)" value="${prefillWeight}" required min="0" step="0.5" />
-        <button type="submit" class="btn-accent">Log set</button>
+      <form class="log-form" data-exercise-id="${exercise.id}" data-timed="${timed}">
+        ${formFields}
+        <button type="submit" class="btn-accent">Log</button>
       </form>
     </div>`;
 }
 
-function formatSets(sets) {
+function formatSets(sets, timed) {
+  if (timed) return sets.map((s) => `${s.seconds}s`).join(', ');
   return sets.map((s) => `${s.reps}&times;${s.weight}${s.unit}`).join(', ');
 }
 
 function handleLogSubmit(form) {
   const exerciseId = form.dataset.exerciseId;
-  const reps = Number(form.reps.value);
-  const weight = Number(form.weight.value);
-  const newSets = [{ reps, weight, unit: 'kg' }];
+  const timed = form.dataset.timed === 'true';
+  const newSets = timed
+    ? [{ seconds: Number(form.seconds.value) }]
+    : [{ reps: Number(form.reps.value), weight: Number(form.weight.value), unit: 'kg' }];
 
   const state = getState();
   const isPr = isPersonalRecord(state, exerciseId, newSets);

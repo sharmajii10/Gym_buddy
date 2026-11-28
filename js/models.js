@@ -29,12 +29,25 @@ export function getHistoryForExercise(state, exerciseId) {
     .sort((a, b) => b.timestamp - a.timestamp);
 }
 
+export function getExercise(state, exerciseId) {
+  return state.exercises.find((e) => e.id === exerciseId) ?? null;
+}
+
+export function isTimedExercise(exercise) {
+  return exercise?.logType === 'timed';
+}
+
 export function isPersonalRecord(state, exerciseId, newSets, excludeLogId = null) {
+  const exercise = getExercise(state, exerciseId);
+  const timed = isTimedExercise(exercise);
+  const field = timed ? 'seconds' : 'weight';
+
   const prevEntries = state.logEntries.filter(
     (e) => e.exerciseId === exerciseId && e.id !== excludeLogId
   );
   if (prevEntries.length === 0) return false;
-  const prevMax = prevEntries.flatMap((e) => e.sets).reduce((max, s) => Math.max(max, s.weight), 0);
-  const newMax = newSets.reduce((max, s) => Math.max(max, s.weight), 0);
+
+  const prevMax = prevEntries.flatMap((e) => e.sets).reduce((max, s) => Math.max(max, s[field] || 0), 0);
+  const newMax = newSets.reduce((max, s) => Math.max(max, s[field] || 0), 0);
   return newMax > prevMax;
 }
