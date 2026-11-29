@@ -15,6 +15,17 @@ export function getExercisesForGroup(state, groupId) {
     .sort((a, b) => a.order - b.order);
 }
 
+// Same as getExercisesForGroup, but narrowed to whichever exercises are picked
+// for this specific weekday, if the user has customized that day (otherwise
+// every exercise in the group applies, same as before this existed).
+export function getExercisesForGroupOnDay(state, groupId, weekday) {
+  const all = getExercisesForGroup(state, groupId);
+  const override = state.dayExerciseOverrides?.[weekday]?.[groupId];
+  if (!override) return all;
+  const includedIds = new Set(override);
+  return all.filter((ex) => includedIds.has(ex.id));
+}
+
 export function getPreviousSession(state, exerciseId, beforeDate) {
   return (
     state.logEntries
