@@ -374,9 +374,59 @@ input, button {
   min-height: 36px;
 }
 
-.chip:has(input:checked) {
+.chip:has(input:checked),
+.chip.done {
   background: var(--amber);
   border-color: var(--amber);
+  color: var(--on-amber);
+}
+
+/* Glimpse strip: quick jump-to-exercise chips at the top of Today */
+
+.glimpse-strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.glimpse-chip {
+  flex-shrink: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Complete workout */
+
+.complete-section {
+  margin-top: var(--space-6);
+  text-align: center;
+}
+
+.complete-section .btn-accent {
+  width: 100%;
+}
+
+.complete-section .sync-hint {
+  text-align: center;
+  margin: var(--space-2) 0 0;
+}
+
+.complete-banner {
+  margin-top: var(--space-6);
+  background: var(--amber);
+  color: var(--on-amber);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font: 800 16px var(--font-display);
+}
+
+.complete-banner .btn-text {
   color: var(--on-amber);
 }
 

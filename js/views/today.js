@@ -6,6 +6,8 @@ import {
   getTodaysEntries,
   isPersonalRecord,
   isTimedExercise,
+  isDayComplete,
+  countSetsLoggedOn,
   makeId,
 } from '../models.js';
 import { fireConfetti } from '../components/confetti.js';
@@ -34,9 +36,15 @@ export function renderToday(container) {
     return;
   }
 
+  const todaysExercises = groups.flatMap((group) => getExercisesForGroup(state, group.id));
+  const exerciseIds = todaysExercises.map((ex) => ex.id);
+  const setsLoggedToday = countSetsLoggedOn(state, exerciseIds, dateStr);
+  const dayComplete = isDayComplete(state, dateStr);
+
   container.innerHTML = `
     <section class="page">
       <h2>${dayName}</h2>
+      ${renderGlimpseStrip(state, todaysExercises, dateStr)}
       ${groups
         .map(
           (group) => `
@@ -48,6 +56,7 @@ export function renderToday(container) {
         </div>`
         )
         .join('')}
+      ${renderCompleteSection(dayComplete, setsLoggedToday)}
     </section>`;
 
   container.querySelectorAll('form.log-form').forEach((form) => {
@@ -56,6 +65,61 @@ export function renderToday(container) {
       handleLogSubmit(form);
     });
   });
+
+  container.querySelectorAll('.glimpse-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document
+        .getElementById(`exercise-${chip.dataset.target}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  container.querySelector('#complete-workout')?.addEventListener('click', () => {
+    mutate((data) => {
+      data.completedDays = data.completedDays || [];
+      if (!data.completedDays.includes(dateStr)) data.completedDays.push(dateStr);
+    });
+  });
+
+  container.querySelector('#undo-complete')?.addEventListener('click', () => {
+    mutate((data) => {
+      data.completedDays = (data.completedDays || []).filter((d) => d !== dateStr);
+    });
+  });
+}
+
+function shortLabel(name) {
+  return name.length > 14 ? `${name.slice(0, 13)}…` : name;
+}
+
+function renderGlimpseStrip(state, exercises, dateStr) {
+  if (exercises.length === 0) return '';
+  return `
+    <div class="glimpse-strip">
+      ${exercises
+        .map((ex) => {
+          const done = getTodaysEntries(state, ex.id, dateStr).length > 0;
+          return `<button type="button" class="chip glimpse-chip${done ? ' done' : ''}" data-target="${ex.id}" title="${ex.name}">${shortLabel(ex.name)}</button>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+function renderCompleteSection(dayComplete, setsLoggedToday) {
+  if (dayComplete) {
+    return `
+      <div class="complete-banner">
+        <span>Workout complete</span>
+        <button type="button" id="undo-complete" class="btn-text">Undo</button>
+      </div>`;
+  }
+
+  const canComplete = setsLoggedToday > 0;
+  return `
+    <div class="complete-section">
+      <button type="button" id="complete-workout" class="btn-accent" ${canComplete ? '' : 'disabled'}>Complete workout</button>
+      ${canComplete ? '' : '<p class="sync-hint">Log at least one set to complete today’s workout.</p>'}
+    </div>`;
 }
 
 function renderExerciseCard(state, exercise, dateStr) {
@@ -81,7 +145,7 @@ function renderExerciseCard(state, exercise, dateStr) {
       <input type="number" name="weight" placeholder="kg" required min="0" step="0.5" />`;
 
   return `
-    <div class="exercise-card">
+    <div class="exercise-card" id="exercise-${exercise.id}">
       <div class="exercise-head">
         <a href="#/history/${exercise.id}" class="exercise-name">${exercise.name}</a>
         <span class="last-session">${previousText}</span>
