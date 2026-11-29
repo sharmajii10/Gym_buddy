@@ -70,7 +70,7 @@ function defaultData() {
     6: [],
   };
 
-  return { schemaVersion: SCHEMA_VERSION, workoutGroups, exercises, schedule, logEntries: [] };
+  return { schemaVersion: SCHEMA_VERSION, workoutGroups, exercises, schedule, logEntries: [], completedDays: [] };
 }
 
 function migrate(oldData) {
@@ -78,6 +78,7 @@ function migrate(oldData) {
   const migrated = {
     ...fresh,
     logEntries: oldData.logEntries || [],
+    completedDays: oldData.completedDays || [],
   };
   saveData(migrated);
   return migrated;

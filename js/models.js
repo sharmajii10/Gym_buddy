@@ -43,6 +43,14 @@ export function isTimedExercise(exercise) {
   return exercise?.logType === 'timed';
 }
 
+export function isDayComplete(state, dateStr) {
+  return (state.completedDays || []).includes(dateStr);
+}
+
+export function countSetsLoggedOn(state, exerciseIds, dateStr) {
+  return state.logEntries.filter((e) => exerciseIds.includes(e.exerciseId) && e.date === dateStr).length;
+}
+
 export function isPersonalRecord(state, exerciseId, newSets, excludeLogId = null) {
   const exercise = getExercise(state, exerciseId);
   const timed = isTimedExercise(exercise);
