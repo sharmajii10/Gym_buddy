@@ -55,6 +55,11 @@ body {
   color: var(--ink);
   font: 400 16px/24px var(--font-sans);
   padding-bottom: 76px;
+  transition: padding-bottom 0.15s ease;
+}
+
+body.has-rest-timer {
+  padding-bottom: 144px;
 }
 
 h1, h2, h3 {
@@ -293,10 +298,14 @@ input, button {
   color: var(--ink);
   border: 2px solid var(--control-border);
   border-radius: var(--radius-sm);
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--space-3);
   font: 700 14px/20px var(--font-sans);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .btn-text {
@@ -320,7 +329,7 @@ input, button {
   color: var(--danger);
   border: 2px solid var(--danger);
   border-radius: var(--radius-sm);
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--space-3);
   font: 700 13px/18px var(--font-sans);
   cursor: pointer;
@@ -372,6 +381,10 @@ input, button {
   cursor: pointer;
   color: var(--amber-text);
   font: 700 13px var(--font-sans);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) 0;
 }
 
 .overrides-group {
@@ -395,7 +408,7 @@ input, button {
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
   font: 700 14px/20px var(--font-sans);
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .chip:has(input:checked),
@@ -445,13 +458,128 @@ input, button {
   padding: var(--space-4);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: var(--space-3);
   font: 800 16px var(--font-display);
 }
 
+.complete-summary {
+  font: 500 13px var(--font-sans);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
 .complete-banner .btn-text {
   color: var(--on-amber);
+}
+
+/* Weekly progress summary (Progress tab) */
+
+.week-progress-card {
+  background: var(--tint);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  margin-bottom: var(--space-4);
+}
+
+.week-progress-count {
+  font: 800 36px var(--font-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-progress-label {
+  font: 500 13px var(--font-sans);
+  color: var(--muted);
+  margin-top: var(--space-1);
+}
+
+/* Editing a logged set, and the "skip for today" action */
+
+.set-row {
+  cursor: pointer;
+}
+
+.edit-form {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr auto auto auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.edit-form input {
+  min-height: 44px;
+  border: 2px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  font: 700 15px var(--font-display);
+  font-variant-numeric: tabular-nums;
+  padding: 0 var(--space-1);
+  min-width: 0;
+}
+
+.edit-delete {
+  color: var(--danger);
+}
+
+.skip-today {
+  margin-top: var(--space-2);
+}
+
+/* Rest timer (appended to body, outside #app, so it survives re-renders) */
+
+.rest-timer-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 68px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: #202022;
+  color: #F2F2F3;
+  padding: var(--space-3) var(--space-4);
+  z-index: 900;
+  font: 700 16px var(--font-display);
+}
+
+.rest-timer-bar.visible {
+  display: flex;
+}
+
+.rest-timer-bar.done {
+  background: var(--amber);
+  color: var(--on-amber);
+}
+
+.rest-timer-label {
+  font: 700 12px var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+}
+
+.rest-timer-time {
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  text-align: center;
+}
+
+.rest-timer-skip {
+  background: none;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  padding: 0 var(--space-3);
+  min-height: 36px;
+  font: 700 13px var(--font-sans);
+  cursor: pointer;
 }
 
 .inline-form {
@@ -547,7 +675,7 @@ input, button {
   color: var(--muted);
   border: 2px solid var(--control-border);
   border-radius: var(--radius-pill);
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--space-4);
   font: 700 13px/18px var(--font-sans);
   cursor: pointer;
@@ -648,6 +776,19 @@ input, button {
 .nav-item.active {
   color: var(--amber);
   box-shadow: inset 0 3px 0 var(--amber);
+}
+
+.file-label {
+  position: relative;
+  overflow: hidden;
+}
+
+.file-label input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
 }
 
 /* Sync / danger-zone cards */

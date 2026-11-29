@@ -1,5 +1,10 @@
 const STORAGE_KEY = 'gymBuddy:data';
-const SCHEMA_VERSION = 3; // v2: real exercise list replaced placeholders. v3: added Cable Fly.
+const SCHEMA_VERSION = 4; // v2: real exercise list. v3: Cable Fly. v4: bodyweight exercise type.
+
+// Exercises that should move from the default 'strength' (weight + reps) type
+// to 'bodyweight' (reps only) — applied as a targeted patch during migration so
+// it doesn't require wiping anyone's customized exercises/groups/schedule.
+const BODYWEIGHT_EXERCISE_IDS = ['ex_pullups', 'ex_russian_twist', 'ex_crunches', 'ex_dips_nonweighted'];
 
 function defaultData() {
   const workoutGroups = [
@@ -16,7 +21,7 @@ function defaultData() {
   const exercises = [
     // Back
     { id: 'ex_lat_pulldown', groupId: 'grp_back', name: 'Lat Pulldown', order: 0 },
-    { id: 'ex_pullups', groupId: 'grp_back', name: 'Pullups', order: 1 },
+    { id: 'ex_pullups', groupId: 'grp_back', name: 'Pullups', order: 1, logType: 'bodyweight' },
     { id: 'ex_cg_pulldown', groupId: 'grp_back', name: 'Close Grip Pulldown', order: 2 },
     { id: 'ex_bent_row', groupId: 'grp_back', name: 'Bent Row', order: 3 },
     { id: 'ex_straight_arm_hybrid', groupId: 'grp_back', name: 'Straight Arm Hybrid', order: 4 },
@@ -24,9 +29,9 @@ function defaultData() {
     { id: 'ex_wide_grip_row', groupId: 'grp_back', name: 'Wide Grip Row', order: 6 },
     { id: 'ex_close_grip_row', groupId: 'grp_back', name: 'Close Grip Row', order: 7 },
     // Abs
-    { id: 'ex_crunches', groupId: 'grp_abs', name: 'Crunches', order: 0 },
+    { id: 'ex_crunches', groupId: 'grp_abs', name: 'Crunches', order: 0, logType: 'bodyweight' },
     { id: 'ex_hollow_hold', groupId: 'grp_abs', name: 'Hollow Hold', order: 1, logType: 'timed' },
-    { id: 'ex_russian_twist', groupId: 'grp_abs', name: 'Russian Twist', order: 2 },
+    { id: 'ex_russian_twist', groupId: 'grp_abs', name: 'Russian Twist', order: 2, logType: 'bodyweight' },
     // Chest
     { id: 'ex_incline_press', groupId: 'grp_chest', name: 'Incline Press', order: 0 },
     { id: 'ex_flat_press', groupId: 'grp_chest', name: 'Flat Press', order: 1 },
@@ -42,7 +47,7 @@ function defaultData() {
     { id: 'ex_tricep_overhead', groupId: 'grp_triceps', name: 'Tricep Overhead', order: 1 },
     { id: 'ex_tricep_kickback', groupId: 'grp_triceps', name: 'Tricep Kickback (Single Arm)', order: 2 },
     { id: 'ex_dips_weighted', groupId: 'grp_triceps', name: 'Dips (Weighted)', order: 3 },
-    { id: 'ex_dips_nonweighted', groupId: 'grp_triceps', name: 'Dips (Non-weighted)', order: 4 },
+    { id: 'ex_dips_nonweighted', groupId: 'grp_triceps', name: 'Dips (Non-weighted)', order: 4, logType: 'bodyweight' },
     // Biceps
     { id: 'ex_bicep_curls', groupId: 'grp_biceps', name: 'Bicep Curls', order: 0 },
     { id: 'ex_hammer_curls', groupId: 'grp_biceps', name: 'Hammer Curls', order: 1 },
@@ -70,13 +75,49 @@ function defaultData() {
     6: [],
   };
 
-  return { schemaVersion: SCHEMA_VERSION, workoutGroups, exercises, schedule, logEntries: [], completedDays: [] };
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    workoutGroups,
+    exercises,
+    schedule,
+    dayExerciseOverrides: {},
+    skippedExercises: {},
+    logEntries: [],
+    completedDays: [],
+  };
 }
 
+// Merge-based migration: keeps everything the user already has (custom
+// exercises, schedule, per-day overrides) and only adds whatever's missing by
+// id from the current defaults, plus any targeted field patches (like the
+// bodyweight reclassification below). A full replace was fine back when this
+// was all still placeholder data; it isn't once real customization exists.
 function migrate(oldData) {
   const fresh = defaultData();
+
+  const existingGroupIds = new Set((oldData.workoutGroups || []).map((g) => g.id));
+  const workoutGroups = [
+    ...(oldData.workoutGroups || []),
+    ...fresh.workoutGroups.filter((g) => !existingGroupIds.has(g.id)),
+  ];
+
+  const existingExerciseIds = new Set((oldData.exercises || []).map((e) => e.id));
+  const exercises = [
+    ...(oldData.exercises || []).map((ex) =>
+      BODYWEIGHT_EXERCISE_IDS.includes(ex.id) && ex.logType !== 'bodyweight'
+        ? { ...ex, logType: 'bodyweight' }
+        : ex
+    ),
+    ...fresh.exercises.filter((e) => !existingExerciseIds.has(e.id)),
+  ];
+
   const migrated = {
-    ...fresh,
+    schemaVersion: SCHEMA_VERSION,
+    workoutGroups,
+    exercises,
+    schedule: oldData.schedule || fresh.schedule,
+    dayExerciseOverrides: oldData.dayExerciseOverrides || {},
+    skippedExercises: oldData.skippedExercises || {},
     logEntries: oldData.logEntries || [],
     completedDays: oldData.completedDays || [],
   };

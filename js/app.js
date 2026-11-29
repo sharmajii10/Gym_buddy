@@ -1,15 +1,17 @@
 import { subscribe, getState } from './state.js';
 import { renderNavBar } from './components/navBar.js';
 import { renderToday } from './views/today.js';
-import { renderSchedule } from './views/schedule.js';
+import { renderSchedule, resetScheduleScroll } from './views/schedule.js';
 import { renderExercises } from './views/exercises.js';
 import { renderHistory } from './views/history.js';
+import { renderProgress } from './views/progress.js';
 import { scheduleAutoPush } from './sync.js';
 
 const ROUTES = {
   today: renderToday,
   schedule: renderSchedule,
   exercises: renderExercises,
+  progress: renderProgress,
 };
 
 function parseHash() {
@@ -18,10 +20,17 @@ function parseHash() {
   return { route: route || 'today', param };
 }
 
+let lastRoute = null;
+
 function render() {
   const { route, param } = parseHash();
   const app = document.getElementById('app');
   const nav = document.getElementById('nav');
+
+  if (route === 'schedule' && lastRoute !== 'schedule') {
+    resetScheduleScroll();
+  }
+  lastRoute = route;
 
   nav.innerHTML = renderNavBar(route === 'history' ? 'exercises' : route);
 

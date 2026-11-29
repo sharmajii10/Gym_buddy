@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spotter-shell-v9';
+const CACHE_NAME = 'spotter-shell-v10';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -14,9 +14,11 @@ const SHELL_ASSETS = [
   './js/views/schedule.js',
   './js/views/exercises.js',
   './js/views/history.js',
+  './js/views/progress.js',
   './js/components/navBar.js',
   './js/components/progressChart.js',
   './js/components/confetti.js',
+  './js/components/restTimer.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

@@ -1,3 +1,5 @@
+import { topValueField, formatShortDate } from '../models.js';
+
 const WIDTH = 320;
 const HEIGHT = 180;
 const PAD_LEFT = 36;
@@ -5,20 +7,22 @@ const PAD_RIGHT = 12;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 28;
 
-function topValue(entry, timed) {
-  const field = timed ? 'seconds' : 'weight';
+function unitFor(logType) {
+  if (logType === 'timed') return 's';
+  if (logType === 'bodyweight') return ' reps';
+  return 'kg';
+}
+
+function topValue(entry, logType) {
+  const field = topValueField(logType);
   return entry.sets.reduce((max, s) => Math.max(max, s[field] || 0), 0);
 }
 
-function formatShortDate(dateStr) {
-  const d = new Date(`${dateStr}T00:00:00`);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
-export function renderProgressChartHTML(history, timed) {
+export function renderProgressChartHTML(history, logType) {
+  const unit = unitFor(logType);
   const points = [...history]
     .sort((a, b) => a.timestamp - b.timestamp)
-    .map((entry) => ({ date: entry.date, value: topValue(entry, timed) }));
+    .map((entry) => ({ date: entry.date, value: topValue(entry, logType) }));
 
   if (points.length === 0) {
     return '<p class="empty-state">No sessions yet. Log a set to start a trend line.</p>';
@@ -27,7 +31,7 @@ export function renderProgressChartHTML(history, timed) {
   if (points.length === 1) {
     return `
       <div class="chart-wrap">
-        <p class="empty-state">Log at least one more session to see a trend. So far: ${points[0].value}${timed ? 's' : 'kg'} on ${formatShortDate(points[0].date)}.</p>
+        <p class="empty-state">Log at least one more session to see a trend. So far: ${points[0].value}${unit} on ${formatShortDate(points[0].date)}.</p>
       </div>`;
   }
 
@@ -47,15 +51,13 @@ export function renderProgressChartHTML(history, timed) {
   const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
   const baselineY = PAD_TOP + plotHeight;
 
-  const unit = timed ? 's' : 'kg';
-
   return `
     <div class="chart-wrap">
       <svg
         class="progress-chart"
         viewBox="0 0 ${WIDTH} ${HEIGHT}"
         role="img"
-        aria-label="Progress chart: ${unit === 'kg' ? 'top weight' : 'longest hold'} per session, from ${formatShortDate(points[0].date)} to ${formatShortDate(points[points.length - 1].date)}"
+        aria-label="Progress chart from ${formatShortDate(points[0].date)} to ${formatShortDate(points[points.length - 1].date)}"
       >
         <line class="chart-baseline" x1="${PAD_LEFT}" y1="${baselineY}" x2="${WIDTH - PAD_RIGHT}" y2="${baselineY}" />
         <text class="chart-axis-label" x="${PAD_LEFT - 6}" y="${PAD_TOP + 4}" text-anchor="end">${maxValue}${unit}</text>
@@ -73,19 +75,19 @@ export function renderProgressChartHTML(history, timed) {
     </div>`;
 }
 
-export function wireProgressChart(container, history, timed) {
+export function wireProgressChart(container, history, logType) {
   const wrap = container.querySelector('.chart-wrap');
   const svg = wrap?.querySelector('.progress-chart');
   if (!svg) return;
 
+  const unit = unitFor(logType);
   const points = [...history]
     .sort((a, b) => a.timestamp - b.timestamp)
-    .map((entry) => ({ date: entry.date, value: topValue(entry, timed) }));
+    .map((entry) => ({ date: entry.date, value: topValue(entry, logType) }));
   const circles = [...svg.querySelectorAll('.chart-point')];
   const crosshair = svg.querySelector('.chart-crosshair');
   const hoverPoint = svg.querySelector('.chart-point-hover');
   const tooltip = wrap.querySelector('.chart-tooltip');
-  const unit = timed ? 's' : 'kg';
 
   function showAt(idx) {
     const circle = circles[idx];

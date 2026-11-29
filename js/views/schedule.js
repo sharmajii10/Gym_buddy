@@ -8,6 +8,15 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 // and the page re-renders from scratch.
 let openDetailsWeekday = null;
 
+// Scroll to today's row once per navigation into this page (not on every
+// re-render a checkbox toggle triggers) so "Plan today" actually lands near
+// today instead of the top of the whole week.
+let shouldAutoScrollToToday = true;
+
+export function resetScheduleScroll() {
+  shouldAutoScrollToToday = true;
+}
+
 export function renderSchedule(container) {
   const state = getState();
   const activeGroups = state.workoutGroups.filter((g) => !g.deleted);
@@ -21,6 +30,13 @@ export function renderSchedule(container) {
         <button type="submit">Add group</button>
       </form>
     </section>`;
+
+  if (shouldAutoScrollToToday) {
+    shouldAutoScrollToToday = false;
+    requestAnimationFrame(() => {
+      container.querySelector('.day-row.is-today')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   container.querySelectorAll('.group-check').forEach((checkbox) => {
     checkbox.addEventListener('change', () => {

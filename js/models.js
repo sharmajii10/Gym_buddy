@@ -26,6 +26,12 @@ export function getExercisesForGroupOnDay(state, groupId, weekday) {
   return all.filter((ex) => includedIds.has(ex.id));
 }
 
+// One-day-only skip: hides an exercise from Today for a specific date without
+// touching the permanent per-weekday schedule. Distinct from dayExerciseOverrides.
+export function isSkippedToday(state, exerciseId, dateStr) {
+  return (state.skippedExercises?.[dateStr] || []).includes(exerciseId);
+}
+
 export function getPreviousSession(state, exerciseId, beforeDate) {
   return (
     state.logEntries
@@ -50,8 +56,43 @@ export function getExercise(state, exerciseId) {
   return state.exercises.find((e) => e.id === exerciseId) ?? null;
 }
 
+export function getLogEntry(state, logId) {
+  return state.logEntries.find((e) => e.id === logId) ?? null;
+}
+
+// Three log types: 'strength' (weight + reps), 'bodyweight' (reps only),
+// 'timed' (duration only, e.g. a plank hold).
+export function getLogType(exercise) {
+  return exercise?.logType || 'strength';
+}
+
 export function isTimedExercise(exercise) {
-  return exercise?.logType === 'timed';
+  return getLogType(exercise) === 'timed';
+}
+
+export function isBodyweightExercise(exercise) {
+  return getLogType(exercise) === 'bodyweight';
+}
+
+// The field each log type compares for "personal record" / top-value purposes.
+export function topValueField(logType) {
+  if (logType === 'timed') return 'seconds';
+  if (logType === 'bodyweight') return 'reps';
+  return 'weight';
+}
+
+// Single shared formatter so a set reads the same way everywhere: on Today,
+// in History, and in the progress chart. Weight-first ("80kg × 8"), matching
+// the brand voice guide's own example phrasing.
+export function formatSets(sets, logType) {
+  if (logType === 'timed') return sets.map((s) => `${s.seconds}s`).join(', ');
+  if (logType === 'bodyweight') return sets.map((s) => `${s.reps} reps`).join(', ');
+  return sets.map((s) => `${s.weight}${s.unit} × ${s.reps}`).join(', ');
+}
+
+export function formatShortDate(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 export function isDayComplete(state, dateStr) {
@@ -62,10 +103,38 @@ export function countSetsLoggedOn(state, exerciseIds, dateStr) {
   return state.logEntries.filter((e) => exerciseIds.includes(e.exerciseId) && e.date === dateStr).length;
 }
 
+// Summary stats for the Complete Workout banner: sets logged today and how
+// many distinct exercises they span.
+export function getTodaySummary(state, exerciseIds, dateStr) {
+  const entries = state.logEntries.filter((e) => exerciseIds.includes(e.exerciseId) && e.date === dateStr);
+  const exercisesTouched = new Set(entries.map((e) => e.exerciseId));
+  return { sets: entries.length, exercises: exercisesTouched.size };
+}
+
+// "X of Y planned days done so far this week" — Y counts only Sunday through
+// today (not the rest of the week, which hasn't happened yet), so the number
+// reads sensibly mid-week rather than always looking incomplete.
+export function getWeekProgressSoFar(state, now = new Date()) {
+  const todayWeekday = now.getDay();
+  let planned = 0;
+  let completed = 0;
+
+  for (let weekday = 0; weekday <= todayWeekday; weekday++) {
+    const groups = getGroupsForWeekday(state, weekday);
+    if (groups.length === 0) continue;
+    planned += 1;
+    const d = new Date(now);
+    d.setDate(now.getDate() - (todayWeekday - weekday));
+    const dateStr = d.toISOString().slice(0, 10);
+    if (isDayComplete(state, dateStr)) completed += 1;
+  }
+
+  return { completed, planned };
+}
+
 export function isPersonalRecord(state, exerciseId, newSets, excludeLogId = null) {
   const exercise = getExercise(state, exerciseId);
-  const timed = isTimedExercise(exercise);
-  const field = timed ? 'seconds' : 'weight';
+  const field = topValueField(getLogType(exercise));
 
   const prevEntries = state.logEntries.filter(
     (e) => e.exerciseId === exerciseId && e.id !== excludeLogId
