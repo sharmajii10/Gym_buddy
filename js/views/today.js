@@ -1,7 +1,7 @@
 import { getState, mutate } from '../state.js';
 import {
   getGroupsForWeekday,
-  getExercisesForGroup,
+  getExercisesForGroupOnDay,
   getPreviousSession,
   getTodaysEntries,
   isPersonalRecord,
@@ -36,7 +36,21 @@ export function renderToday(container) {
     return;
   }
 
-  const todaysExercises = groups.flatMap((group) => getExercisesForGroup(state, group.id));
+  const groupsWithExercises = groups
+    .map((group) => ({ group, exercises: getExercisesForGroupOnDay(state, group.id, weekday) }))
+    .filter(({ exercises }) => exercises.length > 0);
+
+  if (groupsWithExercises.length === 0) {
+    container.innerHTML = `
+      <section class="page">
+        <h2>${dayName}</h2>
+        <p class="empty-state">No exercises picked for today yet.</p>
+        <a href="#/schedule" class="btn-secondary">Choose exercises</a>
+      </section>`;
+    return;
+  }
+
+  const todaysExercises = groupsWithExercises.flatMap(({ exercises }) => exercises);
   const exerciseIds = todaysExercises.map((ex) => ex.id);
   const setsLoggedToday = countSetsLoggedOn(state, exerciseIds, dateStr);
   const dayComplete = isDayComplete(state, dateStr);
@@ -45,12 +59,12 @@ export function renderToday(container) {
     <section class="page">
       <h2>${dayName}</h2>
       ${renderGlimpseStrip(state, todaysExercises, dateStr)}
-      ${groups
+      ${groupsWithExercises
         .map(
-          (group) => `
+          ({ group, exercises }) => `
         <div class="day-group">
           <h3 class="group-title">${group.name}</h3>
-          ${getExercisesForGroup(state, group.id)
+          ${exercises
             .map((ex) => renderExerciseCard(state, ex, dateStr))
             .join('')}
         </div>`

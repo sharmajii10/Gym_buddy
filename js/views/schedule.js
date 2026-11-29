@@ -1,7 +1,12 @@
 import { getState, mutate } from '../state.js';
-import { makeId } from '../models.js';
+import { makeId, getExercisesForGroup } from '../models.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// Ephemeral UI state (not persisted): which day's exercise-override panel is
+// expanded, so it doesn't collapse every time a checkbox inside it is toggled
+// and the page re-renders from scratch.
+let openDetailsWeekday = null;
 
 export function renderSchedule(container) {
   const state = getState();
@@ -17,7 +22,7 @@ export function renderSchedule(container) {
       </form>
     </section>`;
 
-  container.querySelectorAll('input[type=checkbox]').forEach((checkbox) => {
+  container.querySelectorAll('.group-check').forEach((checkbox) => {
     checkbox.addEventListener('change', () => {
       const weekday = Number(checkbox.dataset.weekday);
       const groupId = checkbox.dataset.groupId;
@@ -27,6 +32,30 @@ export function renderSchedule(container) {
         else assigned.delete(groupId);
         data.schedule[weekday] = Array.from(assigned);
       });
+    });
+  });
+
+  container.querySelectorAll('.exercise-override-check').forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+      const weekday = checkbox.dataset.weekday;
+      const groupId = checkbox.dataset.groupId;
+      const exerciseId = checkbox.dataset.exerciseId;
+      mutate((data) => {
+        const state = data;
+        const allIds = getExercisesForGroup(state, groupId).map((ex) => ex.id);
+        data.dayExerciseOverrides = data.dayExerciseOverrides || {};
+        data.dayExerciseOverrides[weekday] = data.dayExerciseOverrides[weekday] || {};
+        const current = new Set(data.dayExerciseOverrides[weekday][groupId] || allIds);
+        if (checkbox.checked) current.add(exerciseId);
+        else current.delete(exerciseId);
+        data.dayExerciseOverrides[weekday][groupId] = allIds.filter((id) => current.has(id));
+      });
+    });
+  });
+
+  container.querySelectorAll('details.overrides').forEach((details) => {
+    details.addEventListener('toggle', () => {
+      openDetailsWeekday = details.open ? Number(details.dataset.weekday) : null;
     });
   });
 
@@ -42,7 +71,9 @@ export function renderSchedule(container) {
 }
 
 function renderDayRow(state, weekday, name, groups) {
-  const assigned = new Set(state.schedule[weekday] || []);
+  const assignedIds = state.schedule[weekday] || [];
+  const assigned = new Set(assignedIds);
+  const assignedGroups = groups.filter((g) => assigned.has(g.id));
   const todayClass = new Date().getDay() === weekday ? ' is-today' : '';
 
   return `
@@ -53,7 +84,7 @@ function renderDayRow(state, weekday, name, groups) {
           .map(
             (g) => `
           <label class="chip">
-            <input type="checkbox" data-weekday="${weekday}" data-group-id="${g.id}" ${
+            <input type="checkbox" class="group-check" data-weekday="${weekday}" data-group-id="${g.id}" ${
               assigned.has(g.id) ? 'checked' : ''
             } />
             ${g.name}
@@ -61,5 +92,43 @@ function renderDayRow(state, weekday, name, groups) {
           )
           .join('')}
       </div>
+      ${assignedGroups.length > 0 ? renderExerciseOverrides(state, weekday, assignedGroups) : ''}
     </div>`;
+}
+
+function renderExerciseOverrides(state, weekday, assignedGroups) {
+  return `
+    <details class="overrides" data-weekday="${weekday}" ${weekday === openDetailsWeekday ? 'open' : ''}>
+      <summary>Which exercises on ${WEEKDAYS[weekday]}?</summary>
+      ${assignedGroups
+        .map((group) => {
+          const allExercises = getExercisesForGroup(state, group.id);
+          const override = state.dayExerciseOverrides?.[weekday]?.[group.id];
+          const includedIds = new Set(override ?? allExercises.map((ex) => ex.id));
+
+          return `
+            <div class="overrides-group">
+              <p class="overrides-group-title">${group.name}</p>
+              <div class="group-checks">
+                ${allExercises
+                  .map(
+                    (ex) => `
+                  <label class="chip">
+                    <input
+                      type="checkbox"
+                      class="exercise-override-check"
+                      data-weekday="${weekday}"
+                      data-group-id="${group.id}"
+                      data-exercise-id="${ex.id}"
+                      ${includedIds.has(ex.id) ? 'checked' : ''}
+                    />
+                    ${ex.name}
+                  </label>`
+                  )
+                  .join('')}
+              </div>
+            </div>`;
+        })
+        .join('')}
+    </details>`;
 }
