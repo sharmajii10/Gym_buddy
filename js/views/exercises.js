@@ -25,12 +25,73 @@ export function renderExercises(container) {
       </form>
       ${groups.map((g) => renderGroupBlock(state, g)).join('')}
       ${renderSyncSection()}
+      ${renderBackupSection()}
       ${renderDangerZone(state)}
     </section>`;
 
   bindEvents(container);
   bindSyncEvents(container);
+  bindBackupEvents(container);
   bindDangerZoneEvents(container);
+}
+
+function renderBackupSection() {
+  return `
+    <div class="group-block sync-block">
+      <h3>Backup</h3>
+      <p class="sync-hint">Everything lives only in this browser unless you set up sync above. Download a backup file as a just-in-case, or restore from one.</p>
+      <div class="sync-actions">
+        <button type="button" id="export-data" class="btn-secondary">Export data</button>
+        <label class="btn-secondary file-label">
+          Import data
+          <input type="file" id="import-data-input" accept="application/json" />
+        </label>
+      </div>
+      <p id="backup-status" class="sync-status"></p>
+    </div>`;
+}
+
+function bindBackupEvents(container) {
+  const setStatus = (msg, isError = false) => {
+    const el = container.querySelector('#backup-status');
+    if (!el) return;
+    el.textContent = isError ? `⚠ ${msg}` : msg;
+    el.classList.toggle('sync-error', isError);
+  };
+
+  container.querySelector('#export-data')?.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `spotter-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatus('Backup downloaded.');
+  });
+
+  container.querySelector('#import-data-input')?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let parsed;
+      try {
+        parsed = JSON.parse(reader.result);
+      } catch (err) {
+        setStatus('That file is not valid JSON.', true);
+        return;
+      }
+      if (!Array.isArray(parsed.exercises) || !Array.isArray(parsed.logEntries)) {
+        setStatus('That file doesn’t look like a Spotter backup.', true);
+        return;
+      }
+      if (!window.confirm('Replace all current data with this backup? This can’t be undone.')) return;
+      replaceState(parsed);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
 }
 
 function renderDangerZone(state) {

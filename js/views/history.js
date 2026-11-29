@@ -1,5 +1,5 @@
 import { getState, mutate } from '../state.js';
-import { getHistoryForExercise, isTimedExercise } from '../models.js';
+import { getHistoryForExercise, getLogType, formatSets, formatShortDate } from '../models.js';
 import { renderProgressChartHTML, wireProgressChart } from '../components/progressChart.js';
 
 // Ephemeral UI state (not persisted): which sub-tab (list/chart) is active.
@@ -26,14 +26,14 @@ export function renderHistory(container, exerciseId) {
   }
 
   const entries = getHistoryForExercise(state, exerciseId);
-  const timed = isTimedExercise(exercise);
+  const logType = getLogType(exercise);
 
   container.innerHTML = `
     <section class="page">
       <a href="#/exercises" class="back-link">&larr; Back</a>
       <h2>${exercise.name}</h2>
       ${entries.length === 0 ? '' : renderTabs()}
-      ${entries.length === 0 ? '<p class="empty-state">No previous session yet.</p>' : renderActiveTab(entries, timed)}
+      ${entries.length === 0 ? '<p class="empty-state">No previous session yet.</p>' : renderActiveTab(entries, logType)}
       ${entries.length > 0 ? '<button type="button" id="clear-exercise-history" class="btn-danger">Clear history for this exercise</button>' : ''}
     </section>`;
 
@@ -45,7 +45,7 @@ export function renderHistory(container, exerciseId) {
   });
 
   if (activeTab === 'chart' && entries.length > 1) {
-    wireProgressChart(container, entries, timed);
+    wireProgressChart(container, entries, logType);
   }
 
   const clearBtn = container.querySelector('#clear-exercise-history');
@@ -68,9 +68,9 @@ function renderTabs() {
     </div>`;
 }
 
-function renderActiveTab(entries, timed) {
+function renderActiveTab(entries, logType) {
   if (activeTab === 'chart') {
-    return renderProgressChartHTML(entries, timed);
+    return renderProgressChartHTML(entries, logType);
   }
 
   return `
@@ -79,12 +79,8 @@ function renderActiveTab(entries, timed) {
         .map(
           (entry) => `
         <li>
-          <span class="history-date">${entry.date}</span>
-          <span class="history-sets">${
-            timed
-              ? entry.sets.map((s) => `${s.seconds}s`).join(', ')
-              : entry.sets.map((s) => `${s.reps}&times;${s.weight}${s.unit}`).join(', ')
-          }</span>
+          <span class="history-date">${formatShortDate(entry.date)}</span>
+          <span class="history-sets">${formatSets(entry.sets, logType)}</span>
         </li>`
         )
         .join('')}
