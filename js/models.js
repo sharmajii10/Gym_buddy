@@ -95,6 +95,47 @@ export function formatShortDate(dateStr) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+// "Friday, December 5" — used for the calendar's day-summary header.
+export function formatLongDate(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+// Every date (string) that has at least one logged set, for marking a
+// calendar's day cells.
+export function getTrainedDates(state) {
+  return new Set(state.logEntries.map((e) => e.date));
+}
+
+// What was logged on a given date, grouped by muscle group then exercise, for
+// the Progress calendar's day-summary panel.
+export function getLogSummaryForDate(state, dateStr) {
+  const entries = state.logEntries.filter((e) => e.date === dateStr);
+  const byExercise = new Map();
+  entries.forEach((entry) => {
+    if (!byExercise.has(entry.exerciseId)) byExercise.set(entry.exerciseId, []);
+    byExercise.get(entry.exerciseId).push(entry);
+  });
+
+  const byGroup = new Map();
+  byExercise.forEach((exerciseEntries, exerciseId) => {
+    const exercise = getExercise(state, exerciseId);
+    if (!exercise) return;
+    const group = state.workoutGroups.find((g) => g.id === exercise.groupId);
+    const groupId = group?.id ?? 'other';
+    const groupName = group?.name ?? 'Other';
+    if (!byGroup.has(groupId)) byGroup.set(groupId, { groupName, exercises: [] });
+    byGroup.get(groupId).exercises.push({
+      exerciseId,
+      name: exercise.name,
+      logType: getLogType(exercise),
+      sets: exerciseEntries.flatMap((e) => e.sets),
+    });
+  });
+
+  return [...byGroup.values()];
+}
+
 export function isDayComplete(state, dateStr) {
   return (state.completedDays || []).includes(dateStr);
 }
@@ -109,27 +150,6 @@ export function getTodaySummary(state, exerciseIds, dateStr) {
   const entries = state.logEntries.filter((e) => exerciseIds.includes(e.exerciseId) && e.date === dateStr);
   const exercisesTouched = new Set(entries.map((e) => e.exerciseId));
   return { sets: entries.length, exercises: exercisesTouched.size };
-}
-
-// "X of Y planned days done so far this week" — Y counts only Sunday through
-// today (not the rest of the week, which hasn't happened yet), so the number
-// reads sensibly mid-week rather than always looking incomplete.
-export function getWeekProgressSoFar(state, now = new Date()) {
-  const todayWeekday = now.getDay();
-  let planned = 0;
-  let completed = 0;
-
-  for (let weekday = 0; weekday <= todayWeekday; weekday++) {
-    const groups = getGroupsForWeekday(state, weekday);
-    if (groups.length === 0) continue;
-    planned += 1;
-    const d = new Date(now);
-    d.setDate(now.getDate() - (todayWeekday - weekday));
-    const dateStr = d.toISOString().slice(0, 10);
-    if (isDayComplete(state, dateStr)) completed += 1;
-  }
-
-  return { completed, planned };
 }
 
 export function isPersonalRecord(state, exerciseId, newSets, excludeLogId = null) {
