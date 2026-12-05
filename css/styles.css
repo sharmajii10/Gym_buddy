@@ -473,27 +473,111 @@ input, button {
   color: var(--on-amber);
 }
 
-/* Weekly progress summary (Progress tab) */
+/* Calendar (Progress tab) */
 
-.week-progress-card {
-  background: var(--tint);
+.calendar {
+  background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
+  padding: var(--space-4);
   margin-bottom: var(--space-4);
 }
 
-.week-progress-count {
-  font: 800 36px var(--font-display);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
 }
 
-.week-progress-label {
-  font: 500 13px var(--font-sans);
+.cal-nav {
+  background: none;
+  border: none;
+  color: var(--ink);
+  font: 700 18px var(--font-display);
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.calendar-month-label {
+  font: 700 16px var(--font-display);
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+}
+
+.calendar-weekdays span {
+  text-align: center;
+  font: 700 11px var(--font-sans);
   color: var(--muted);
-  margin-top: var(--space-1);
+  text-transform: uppercase;
+}
+
+.cal-day {
+  aspect-ratio: 1;
+  min-height: 40px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  font: 700 14px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+  position: relative;
+}
+
+.cal-day.empty {
+  cursor: default;
+}
+
+.cal-day.trained::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--amber-text);
+}
+
+.cal-day.today {
+  border-color: var(--control-border);
+}
+
+.cal-day.selected {
+  background: var(--amber);
+  color: var(--on-amber);
+}
+
+.cal-day.selected.trained::after {
+  background: var(--on-amber);
+}
+
+.day-summary-card {
+  background: var(--tint);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.day-summary-card h3 {
+  font: 700 18px var(--font-display);
+  margin: 0 0 var(--space-3);
+}
+
+.day-summary-card .history-list {
+  margin-bottom: var(--space-3);
+}
+
+.day-summary-card .history-list:last-child {
+  margin-bottom: 0;
 }
 
 /* Editing a logged set, and the "skip for today" action */
